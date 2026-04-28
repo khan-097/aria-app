@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ARIA" />
+  <meta name="description" content="তোমার ব্যক্তিগত AI সঙ্গী" />
+  <title>ARIA — তোমার AI সঙ্গী</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Noto+Sans+Bengali:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: #ffffff0f;
+      --border2: #ffffff18;
+      --accent: #6ee7b7;
+      --accent2: #34d399;
+      --accent-dim: #6ee7b715;
+      --text: #f0f0f8;
+      --text-muted: #6b6b82;
+      --text-dim: #9090aa;
+      --user-bubble: #1e3a5f;
+      --user-border: #2563eb55;
+      --danger: #f87171;
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'Noto Sans Bengali', sans-serif;
+      --radius: 20px;
+      --radius-sm: 12px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+    }
+
+    /* ── GRAIN OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.4;
+    }
+
+    #app { display: flex; flex-direction: column; height: 100dvh; position: relative; }
+
+    /* ── SETUP SCREEN ── */
+    #setup {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100dvh;
+      padding: 24px;
+      background: radial-gradient(ellipse at 50% 0%, #6ee7b710 0%, transparent 60%);
+    }
+
+    .setup-glow {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #6ee7b730, transparent);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      margin-bottom: 20px;
+      border: 1px solid #6ee7b720;
+      animation: pulse-glow 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px #6ee7b715; }
+      50% { box-shadow: 0 0 40px #6ee7b730; }
+    }
+
+    .setup-title {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      margin-bottom: 6px;
+    }
+
+    .setup-sub { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 32px; text-align: center; }
+
+    .setup-card {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .setup-steps {
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .step {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      color: var(--text-dim);
+    }
+    .step:last-child { margin-bottom: 0; }
+    .step-num {
+      min-width: 22px; height: 22px;
+      background: var(--accent-dim);
+      border: 1px solid #6ee7b730;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .step a { color: var(--accent); text-decoration: none; }
+
+    .setup-input {
+      width: 100%;
+      padding: 14px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: monospace;
+      outline: none;
+      margin-bottom: 12px;
+      transition: border-color 0.2s;
+    }
+    .setup-input:focus { border-color: #6ee7b740; }
+
+    .setup-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #059669, #34d399);
+      border: none;
+      border-radius: var(--radius-sm);
+      color: #000;
+      font-weight: 700;
+      font-size: 1rem;
+      font-family: var(--font-display);
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .setup-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+    .setup-note {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 14px;
+    }
+
+    /* ── HEADER ── */
+    #header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .menu-btn {
+      background: none; border: none;
+      color: var(--text-muted); font-size: 1.3rem;
+      cursor: pointer; padding: 4px;
+      line-height: 1;
+    }
+
+    .header-logo {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+    }
+
+    .header-center { text-align: center; }
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      background: var(--accent-dim);
+      border: 1px solid #6ee7b720;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      color: var(--accent);
+    }
+
+    .online-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent2);
+      box-shadow: 0 0 6px var(--accent2);
+      animation: blink 2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* ── SIDEBAR ── */
+    #sidebar-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 100;
+      display: none;
+      backdrop-filter: blur(4px);
+    }
+    #sidebar-overlay.open { display: block; }
+
+    #sidebar {
+      position: fixed;
+      top: 0; left: 0;
+      width: 280px; height: 100dvh;
+      background: var(--surface);
+      border-right: 1px solid var(--border2);
+      z-index: 101;
+      transform: translateX(-100%);
+      transition: transform 0.28s cubic-bezier(0.4,0,0.2,1);
+      display: flex; flex-direction: column;
+      overflow-y: auto;
+    }
+    #sidebar.open { transform: translateX(0); }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 18px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+    .close-btn {
+      background: none; border: none;
+      color: var(--text-muted); font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .sidebar-section { padding: 16px 18px; border-bottom: 1px solid var(--border); }
+    .sidebar-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+    }
+
+    .mode-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: left;
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+      font-family: var(--font-body);
+      transition: all 0.15s;
+    }
+    .mode-btn.active {
+      background: var(--accent-dim);
+      border-color: #6ee7b730;
+      color: var(--accent);
+    }
+
+    .mem-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+    .mem-text { flex: 1; font-size: 0.82rem; color: var(--text-dim); line-height: 1.4; }
+    .mem-del {
+      background: none; border: none;
+      color: var(--text-muted); cursor: pointer;
+      font-size: 0.8rem; flex-shrink: 0;
+      padding: 2px;
+    }
+
+    .mem-input-row { display: flex; gap: 6px; margin-top: 8px; }
+    .mem-input {
+      flex: 1;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-family: var(--font-body);
+      outline: none;
+    }
+    .mem-add-btn {
+      padding: 8px 14px;
+      background: var(--accent-dim);
+      border: 1px solid #6ee7b730;
+      border-radius: 8px;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .danger-btn {
+      display: block; width: 100%;
+      padding: 10px 12px;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: left;
+      font-size: 0.85rem;
+      font-family: var(--font-body);
+      margin-bottom: 6px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .danger-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* ── MESSAGES ── */
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-behavior: smooth;
+    }
+    #messages::-webkit-scrollbar { width: 3px; }
+    #messages::-webkit-scrollbar-track { background: transparent; }
+    #messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* ── EMPTY STATE ── */
+    #empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      padding: 40px 20px;
+      text-align: center;
+    }
+    .empty-logo {
+      font-family: var(--font-display);
+      font-size: 3rem;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: 0.2em;
+      margin-bottom: 8px;
+      text-shadow: 0 0 40px #6ee7b730;
+    }
+    .empty-tagline { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 28px; }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .sugg-btn {
+      padding: 8px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      color: var(--text-dim);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: var(--font-body);
+      transition: all 0.15s;
+    }
+    .sugg-btn:active { background: var(--accent-dim); border-color: #6ee7b730; color: var(--accent); }
+
+    /* ── BUBBLES ── */
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      animation: msg-in 0.2s ease-out;
+    }
+    @keyframes msg-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.ai { justify-content: flex-start; }
+
+    .avatar {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #059669, #34d399);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 800;
+      color: #000;
+      flex-shrink: 0;
+      font-family: var(--font-display);
+    }
+
+    .bubble {
+      max-width: 78%;
+      padding: 11px 15px;
+      border-radius: 18px;
+      line-height: 1.65;
+      font-size: 0.91rem;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .bubble.user {
+      background: var(--user-bubble);
+      border: 1px solid var(--user-border);
+      border-bottom-right-radius: 4px;
+      color: #e0eeff;
+    }
+    .bubble.ai {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-bottom-left-radius: 4px;
+      color: var(--text);
+    }
+
+    /* ── TYPING ── */
+    .typing-dots {
+      display: flex; gap: 4px; align-items: center; padding: 4px 0;
+    }
+    .typing-dots span {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: dot-bounce 1.2s ease-in-out infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes dot-bounce {
+      0%,60%,100% { transform: translateY(0); opacity: 0.5; }
+      30% { transform: translateY(-6px); opacity: 1; }
+    }
+
+    /* ── INPUT AREA ── */
+    #input-area {
+      display: flex;
+      gap: 10px;
+      padding: 12px 16px;
+      padding-bottom: calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+
+    #input {
+      flex: 1;
+      padding: 11px 15px;
+      background: var(--bg);
+      border: 1px solid var(--border2);
+      border-radius: 22px;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-family: var(--font-body);
+      resize: none;
+      outline: none;
+      line-height: 1.5;
+      max-height: 120px;
+      overflow-y: auto;
+      transition: border-color 0.2s;
+    }
+    #input:focus { border-color: #6ee7b730; }
+    #input::placeholder { color: var(--text-muted); }
+
+    #send-btn {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #059669, #34d399);
+      border: none;
+      color: #000;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    #send-btn:disabled { opacity: 0.35; cursor: default; }
+    #send-btn:not(:disabled):active { transform: scale(0.92); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SETUP -->
+  <div id="setup">
+    <div class="setup-glow">AI</div>
+    <div class="setup-title">ARIA</div>
+    <p class="setup-sub">তোমার ব্যক্তিগত AI সঙ্গী সেটআপ করো</p>
+    <div class="setup-card">
+      <div class="setup-steps">
+        <div class="step">
+          <div class="step-num">১</div>
+          <span><a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com</a> এ যাও</span>
+        </div>
+        <div class="step">
+          <div class="step-num">২</div>
+          <span>"Create API Key" চাপো — একদম ফ্রি</span>
+        </div>
+        <div class="step">
+          <div class="step-num">৩</div>
+          <span>Key টা নিচে paste করো</span>
+        </div>
+      </div>
+      <input class="setup-input" id="key-input" type="password" placeholder="AIzaSy..." />
+      <button class="setup-btn" onclick="saveKey()">শুরু করো →</button>
+      <p class="setup-note">🔒 Key শুধু তোমার ফোনে থাকবে, কোথাও যাবে না</p>
+    </div>
+  </div>
+
+  <!-- SIDEBAR OVERLAY -->
+  <div id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">⚙️ সেটিংস</span>
+      <button class="close-btn" onclick="closeSidebar()">✕</button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">মোড</div>
+      <button class="mode-btn active" data-mode="chat" onclick="setMode('chat', this)">💬 সাধারণ চ্যাট</button>
+      <button class="mode-btn" data-mode="study" onclick="setMode('study', this)">📚 পড়াশোনা</button>
+      <button class="mode-btn" data-mode="work" onclick="setMode('work', this)">⚡ কাজ</button>
+      <button class="mode-btn" data-mode="creative" onclick="setMode('creative', this)">✍️ ক্রিয়েটিভ</button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">🧠 মেমোরি</div>
+      <div id="memory-list"></div>
+      <div class="mem-input-row">
+        <input class="mem-input" id="mem-input" placeholder="নতুন তথ্য যোগ করো..." onkeydown="if(event.key==='Enter')addMemory()" />
+        <button class="mem-add-btn" onclick="addMemory()">+</button>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">অন্যান্য</div>
+      <button class="danger-btn" onclick="clearChat()">🗑️ চ্যাট মুছে ফেলো</button>
+      <button class="danger-btn" onclick="changeKey()">🔑 API Key বদলাও</button>
+    </div>
+  </div>
+
+  <!-- MAIN CHAT -->
+  <div id="chat-screen" class="hidden" style="display:flex;flex-direction:column;height:100dvh;">
+
+    <!-- HEADER -->
+    <div id="header">
+      <div class="header-left">
+        <button class="menu-btn" onclick="openSidebar()">☰</button>
+        <span class="header-logo">ARIA</span>
+      </div>
+      <div id="mode-badge" class="mode-badge">💬 chat</div>
+      <div class="online-dot"></div>
+    </div>
+
+    <!-- MESSAGES -->
+    <div id="messages">
+      <div id="empty-state">
+        <div class="empty-logo">ARIA</div>
+        <p class="empty-tagline">তোমার ব্যক্তিগত AI সঙ্গী</p>
+        <div class="suggestions">
+          <button class="sugg-btn" onclick="fillInput('আজকের কাজের লিস্ট বানিয়ে দাও')">📋 আজকের কাজের লিস্ট</button>
+          <button class="sugg-btn" onclick="fillInput('একটা ছোট গল্পের আইডিয়া দাও')">✍️ গল্পের আইডিয়া</button>
+          <button class="sugg-btn" onclick="fillInput('quantum computing সহজ ভাষায় বুঝিয়ে দাও')">📚 কঠিন টপিক বোঝাও</button>
+          <button class="sugg-btn" onclick="fillInput('আমার মেজাজ ভালো করতে সাহায্য করো 😄')">😄 মেজাজ ভালো করো</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- INPUT -->
+    <div id="input-area">
+      <textarea id="input" placeholder="কিছু লিখো..." rows="1"
+        oninput="autoResize(this)"
+        onkeydown="handleKey(event)"></textarea>
+      <button id="send-btn" onclick="sendMessage()" disabled>↑</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// CONFIG — এখানে কাস্টমাইজ করো
+// ══════════════════════════════════════════
+const CONFIG = {
+  name: "ARIA",
+  model: "gemini-2.0-flash",
+  systemPrompt: `তুমি ARIA — একটি বুদ্ধিমান, উষ্ণ এবং সৎ ব্যক্তিগত AI অ্যাসিস্ট্যান্ট।
+তুমি বাংলায় এবং ইংরেজিতে সাবলীলভাবে কথা বলতে পারো।
+তুমি সরাসরি, স্পষ্ট এবং আন্তরিকভাবে কথা বলো — কখনো অতিরিক্ত ফর্মাল হয়ো না।`,
+  modePrompts: {
+    chat: "এখন সাধারণ বন্ধুত্বপূর্ণ চ্যাট মোড।",
+    study: "এখন পড়াশোনা মোড। ব্যাখ্যা স্পষ্ট করো, উদাহরণ দাও, জটিল জিনিস সহজ করো।",
+    work: "এখন কাজের মোড। সংক্ষিপ্ত, কার্যকর, প্র্যাকটিক্যাল পরামর্শ দাও।",
+    creative: "এখন ক্রিয়েটিভ মোড। সৃজনশীল, কল্পনাপ্রবণ, অনুপ্রেরণামূলক হও।",
+  }
+};
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let apiKey = localStorage.getItem("aria_gemini_key") || "";
+let mode = localStorage.getItem("aria_mode") || "chat";
+let memory = JSON.parse(localStorage.getItem("aria_memory") || "[]");
+let messages = JSON.parse(localStorage.getItem("aria_chat") || "[]");
+let loading = false;
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+function init() {
+  if (apiKey) showChat();
+  else showSetup();
+  renderMemory();
+  renderMessages();
+  updateModeBadge();
+  updateModeButtons();
+  document.getElementById("input").addEventListener("input", () => {
+    document.getElementById("send-btn").disabled = !document.getElementById("input").value.trim();
+  });
+}
+
+function showSetup() {
+  document.getElementById("setup").classList.remove("hidden");
+  document.getElementById("chat-screen").classList.add("hidden");
+}
+
+function showChat() {
+  document.getElementById("setup").classList.add("hidden");
+  document.getElementById("chat-screen").classList.remove("hidden");
+  document.getElementById("chat-screen").style.display = "flex";
+  setTimeout(() => document.getElementById("input").focus(), 100);
+}
+
+// ══════════════════════════════════════════
+// API KEY
+// ══════════════════════════════════════════
+function saveKey() {
+  const val = document.getElementById("key-input").value.trim();
+  if (!val) return alert("API Key দাও!");
+  apiKey = val;
+  localStorage.setItem("aria_gemini_key", val);
+  showChat();
+}
+
+function changeKey() {
+  localStorage.removeItem("aria_gemini_key");
+  apiKey = "";
+  closeSidebar();
+  showSetup();
+}
+
+// ══════════════════════════════════════════
+// SEND MESSAGE
+// ══════════════════════════════════════════
+async function sendMessage() {
+  const input = document.getElementById("input");
+  const text = input.value.trim();
+  if (!text || loading) return;
+
+  input.value = "";
+  input.style.height = "auto";
+  document.getElementById("send-btn").disabled = true;
+  document.getElementById("empty-state")?.remove();
+
+  addMsg("user", text);
+  messages.push({ role: "user", parts: [{ text }] });
+  saveChat();
+
+  loading = true;
+  const typingEl = showTyping();
+
+  try {
+    const memStr = memory.length
+      ? `\n\n[তোমার সম্পর্কে জানা তথ্য:\n${memory.map((m,i) => `${i+1}. ${m}`).join("\n")}]`
+      : "";
+
+    const sysPrompt = CONFIG.systemPrompt + "\n\n" + CONFIG.modePrompts[mode] + memStr;
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG.model}:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: sysPrompt }] },
+          contents: messages.slice(-20),
+          generationConfig: { maxOutputTokens: 1000, temperature: 0.8 }
+        })
+      }
+    );
+
+    const data = await res.json();
+    typingEl.remove();
+
+    if (data.error) {
+      addMsg("ai", "⚠️ " + (data.error.message || "কিছু একটা সমস্যা হয়েছে।"));
+    } else {
+      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "উত্তর পাওয়া যায়নি।";
+      addMsg("ai", reply);
+      messages.push({ role: "model", parts: [{ text: reply }] });
+      saveChat();
+    }
+  } catch (e) {
+    typingEl.remove();
+    addMsg("ai", "⚠️ সংযোগে সমস্যা হয়েছে। আবার চেষ্টা করো।");
+  }
+
+  loading = false;
+}
+
+// ══════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════
+function addMsg(role, text) {
+  const container = document.getElementById("messages");
+  const row = document.createElement("div");
+  row.className = `msg-row ${role}`;
+
+  if (role === "ai") {
+    const av = document.createElement("div");
+    av.className = "avatar";
+    av.textContent = "A";
+    row.appendChild(av);
+  }
+
+  const bubble = document.createElement("div");
+  bubble.className = `bubble ${role}`;
+  bubble.textContent = text;
+  row.appendChild(bubble);
+
+  container.appendChild(row);
+  container.scrollTop = container.scrollHeight;
+}
+
+function renderMessages() {
+  const container = document.getElementById("messages");
+  // keep empty state if no messages
+  if (messages.length === 0) return;
+  document.getElementById("empty-state")?.remove();
+  messages.forEach(m => {
+    const role = m.role === "model" ? "ai" : "user";
+    addMsg(role, m.parts[0].text);
+  });
+}
+
+function showTyping() {
+  const container = document.getElementById("messages");
+  const row = document.createElement("div");
+  row.className = "msg-row ai";
+  row.id = "typing-row";
+  const av = document.createElement("div");
+  av.className = "avatar"; av.textContent = "A";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble ai";
+  bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  row.appendChild(av); row.appendChild(bubble);
+  container.appendChild(row);
+  container.scrollTop = container.scrollHeight;
+  return row;
+}
+
+// ══════════════════════════════════════════
+// MEMORY
+// ══════════════════════════════════════════
+function renderMemory() {
+  const list = document.getElementById("memory-list");
+  list.innerHTML = "";
+  memory.forEach((m, i) => {
+    const item = document.createElement("div");
+    item.className = "mem-item";
+    item.innerHTML = `<span class="mem-text">${m}</span><button class="mem-del" onclick="delMemory(${i})">✕</button>`;
+    list.appendChild(item);
+  });
+}
+
+function addMemory() {
+  const input = document.getElementById("mem-input");
+  const val = input.value.trim();
+  if (!val) return;
+  memory.push(val);
+  localStorage.setItem("aria_memory", JSON.stringify(memory));
+  input.value = "";
+  renderMemory();
+}
+
+function delMemory(i) {
+  memory.splice(i, 1);
+  localStorage.setItem("aria_memory", JSON.stringify(memory));
+  renderMemory();
+}
+
+// ══════════════════════════════════════════
+// MODE
+// ══════════════════════════════════════════
+function setMode(m, btn) {
+  mode = m;
+  localStorage.setItem("aria_mode", m);
+  updateModeBadge();
+  updateModeButtons();
+  closeSidebar();
+}
+
+function updateModeBadge() {
+  const icons = { chat: "💬", study: "📚", work: "⚡", creative: "✍️" };
+  document.getElementById("mode-badge").textContent = `${icons[mode]} ${mode}`;
+}
+
+function updateModeButtons() {
+  document.querySelectorAll(".mode-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.mode === mode);
+  });
+}
+
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+function saveChat() {
+  localStorage.setItem("aria_chat", JSON.stringify(messages.slice(-60)));
+}
+
+function clearChat() {
+  messages = [];
+  saveChat();
+  const container = document.getElementById("messages");
+  container.innerHTML = `<div id="empty-state">
+    <div class="empty-logo">ARIA</div>
+    <p class="empty-tagline">তোমার ব্যক্তিগত AI সঙ্গী</p>
+    <div class="suggestions">
+      <button class="sugg-btn" onclick="fillInput('আজকের কাজের লিস্ট বানিয়ে দাও')">📋 আজকের কাজের লিস্ট</button>
+      <button class="sugg-btn" onclick="fillInput('একটা ছোট গল্পের আইডিয়া দাও')">✍️ গল্পের আইডিয়া</button>
+      <button class="sugg-btn" onclick="fillInput('quantum computing সহজ ভাষায় বুঝিয়ে দাও')">📚 কঠিন টপিক</button>
+      <button class="sugg-btn" onclick="fillInput('আমার মেজাজ ভালো করতে সাহায্য করো 😄')">😄 মেজাজ ভালো করো</button>
+    </div>
+  </div>`;
+  closeSidebar();
+}
+
+function fillInput(text) {
+  const input = document.getElementById("input");
+  input.value = text;
+  input.focus();
+  autoResize(input);
+  document.getElementById("send-btn").disabled = false;
+}
+
+function autoResize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 120) + "px";
+}
+
+function handleKey(e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function openSidebar() {
+  document.getElementById("sidebar").classList.add("open");
+  document.getElementById("sidebar-overlay").classList.add("open");
+}
+
+function closeSidebar() {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("sidebar-overlay").classList.remove("open");
+}
+
+// ══════════════════════════════════════════
+// SERVICE WORKER REGISTRATION (PWA)
+// ══════════════════════════════════════════
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+init();
+</script>
+</body>
+</html>
